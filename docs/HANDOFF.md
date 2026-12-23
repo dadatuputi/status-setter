@@ -33,7 +33,7 @@ Read in this order: [README.md](../README.md) for what it does and how to set it
 | `src/app/alerts.ts` | Limit alerts to the admin, and the six-hourly usage check. |
 | `src/app/store.ts` | KV access. Writes only when a record changed. |
 | `src/cloudflare/worker.ts` | The Worker entry: `fetch` and the 15-minute cron. |
-| `assets/icon.svg`, `icon.png` | The app icon (1024 px). Upload the PNG in the Slack app's Basic Information; rebuild it from the SVG with headless Chrome. |
+| `assets/icon.svg`, `icon.png` | The app icon: an Irish setter watching a paper plane. The SVG is the source, traced with `vtracer` from a generated image. Slack takes only PNG, JPG or GIF, so upload the PNG in the app's Basic Information; rebuild it from the SVG with headless Chrome at 1024 px. |
 | `src/data/*.ts` | Generated tables. Rebuild with `npm run build:places` and `npm run build:emoji`; never edit by hand. |
 | `test/*.test.ts` | Unit tests (`npm test`). `test/e2e/e2e.ts` runs the real Worker under `wrangler dev` against a fake Slack. |
 
