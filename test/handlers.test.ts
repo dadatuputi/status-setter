@@ -85,3 +85,20 @@ test("help and usage name the command as the workspace named it", async () => {
   const usage = await handle(await signed("/slack/commands", "user_id=U1&command=%2Faway&text=pause%20x"), env, ctx(), NOW, fetch);
   assert.match((await usage.json() as any).text, /Usage: \/away pause/);
 });
+
+// Cloudflare KV can answer "not found" for up to a minute after a person turns on.
+test("in the first minute after turning on, Add your calendar still opens the form, and Save asks to wait", async () => {
+  const { env, kv, fetch, calls } = await setup();
+  kv.data.delete("p:U1");
+  const click = { type: "block_actions", user: { id: "U1" }, trigger_id: "t1", actions: [{ action_id: "open_settings" }] };
+  const c = ctx();
+  await handle(await signed("/slack/interactive", new URLSearchParams({ payload: JSON.stringify(click) }).toString()), env, c, NOW, fetch);
+  await c.done();
+  assert.equal(calls.filter((x) => x.method === "views.open").length, 1);
+  const save = { type: "view_submission", user: { id: "U1" }, view: { callback_id: "settings", state: { values: { feed: { v: { value: "https://example.com/cal.ics" } } } } } };
+  const res = await handle(await signed("/slack/interactive", new URLSearchParams({ payload: JSON.stringify(save) }).toString()), env, ctx(), NOW, fetch);
+  const body = await res.json() as any;
+  assert.equal(body.response_action, "errors");
+  assert.match(body.errors.feed, /again in a minute/);
+  assert.equal(kv.data.has("p:U1"), false, "nothing written without the sign-in");
+});

@@ -153,7 +153,17 @@ async function events(env: Env, store: Store, ev: any, now: number, later: (p: P
 async function interactive(env: Env, store: Store, p: any, now: number, later: (x: Promise<unknown>) => void, fetcher: typeof fetch): Promise<Response> {
   const userId: string = p.user?.id;
   const got = userId ? await store.get(userId) : null;
-  if (!got) return new Response("");
+  if (!got) {
+    // KV can answer "not found" for up to a minute after someone turns on. The form
+    // opens anyway; Save waits for the record rather than write one without the sign-in.
+    if (p.type === "block_actions" && p.actions?.[0]?.action_id === "open_settings") {
+      await api(await botToken(env, store), "views.open", { trigger_id: p.trigger_id, view: V.settingsModal(newPerson(userId), "") }, fetcher);
+    }
+    if (p.type === "view_submission" && p.view?.callback_id === "settings") {
+      return errors({ feed: "Status Setter is still finishing your sign-in. Press Save again in a minute." });
+    }
+    return new Response("");
+  }
   const { person, before } = got;
   const today = todayFor(person, now);
   const save = () => store.put(person, before);
