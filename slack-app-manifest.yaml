@@ -14,7 +14,7 @@ features:
     display_name: Status Setter
     always_online: false
   slash_commands:
-    - command: /travel
+    - command: /setter
       url: https://WORKER_URL/slack/commands
       description: See or change what Status Setter is doing
       usage_hint: "[refresh | pause [days] | resume | off]"
@@ -24,7 +24,7 @@ oauth_config:
   scopes:
     bot:
       - chat:write    # suggestion messages
-      - commands      # /travel
+      - commands      # /setter
       - im:write      # open the direct message with each person
       - users:read    # each person's time zone
       - emoji:read    # the workspace's custom emoji in the emoji menu

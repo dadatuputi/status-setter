@@ -1,6 +1,6 @@
 /**
  * Everything that arrives over HTTP: Slack events, buttons, modals, the
- * /travel command, OAuth, the webhook and the cron's per-person runs.
+ * /setter command, OAuth, the webhook and the cron's per-person runs.
  * Slack wants an answer within 3 seconds, so slow work goes to waitUntil.
  */
 import { decrypt, encrypt, hmacHex, randomToken, sameString, sha256Hex, verifySlack } from "../core/crypto.ts";
@@ -400,11 +400,11 @@ async function turnOff(env: Env, store: Store, person: Person, now: number, fetc
   await publishHome(env, store, null, now, {}, fetcher, person.id);
 }
 
-// ---------- The slash command (/travel in the manifest; any name works) ----------
+// ---------- The slash command (/setter in the manifest; any name works) ----------
 
 async function command(env: Env, store: Store, form: URLSearchParams, now: number, later: (x: Promise<unknown>) => void, fetcher: typeof fetch): Promise<Response> {
   const userId = form.get("user_id") ?? "";
-  const cmd = form.get("command") || "/travel";
+  const cmd = form.get("command") || "/setter";
   const [verb = "", arg = ""] = (form.get("text") ?? "").trim().toLowerCase().split(/\s+/);
   const got = await store.get(userId);
   // KV can answer "not found" for up to a minute after someone turns on.

@@ -41,7 +41,7 @@ test("Slack requests with a bad signature or an old timestamp are refused", asyn
   assert.equal((await handle(await signed("/slack/commands", body, Math.floor(NOW / 1000) - 400), env, ctx(), NOW, fetch)).status, 401);
 });
 
-test("/travel pause 3 pauses for three days", async () => {
+test("/setter pause 3 pauses for three days", async () => {
   const { env, kv, fetch } = await setup();
   const c = ctx();
   const res = await handle(await signed("/slack/commands", "user_id=U1&text=pause%203"), env, c, NOW, fetch);
@@ -81,9 +81,15 @@ test("help and usage name the command as the workspace named it", async () => {
   const help = await handle(await signed("/slack/commands", "user_id=U1&command=%2Faway&text=help"), env, ctx(), NOW, fetch);
   const text = (await help.json() as any).text as string;
   assert.match(text, /\/away refresh/);
-  assert.doesNotMatch(text, /\/travel/);
+  assert.doesNotMatch(text, /\/setter/);
   const usage = await handle(await signed("/slack/commands", "user_id=U1&command=%2Faway&text=pause%20x"), env, ctx(), NOW, fetch);
   assert.match((await usage.json() as any).text, /Usage: \/away pause/);
+});
+
+test("help falls back to /setter when Slack sends no command name", async () => {
+  const { env, fetch } = await setup();
+  const help = await handle(await signed("/slack/commands", "user_id=U1&text=help"), env, ctx(), NOW, fetch);
+  assert.match((await help.json() as any).text, /\/setter refresh/);
 });
 
 // Cloudflare KV can answer "not found" for up to a minute after a person turns on.
@@ -103,10 +109,10 @@ test("in the first minute after turning on, Add your calendar still opens the fo
   assert.equal(kv.data.has("p:U1"), false, "nothing written without the sign-in");
 });
 
-test("/travel in the first minute after turning on says to try again shortly", async () => {
+test("/setter in the first minute after turning on says to try again shortly", async () => {
   const { env, kv, fetch } = await setup();
   kv.data.delete("p:U1");
-  const res = await handle(await signed("/slack/commands", "user_id=U1&command=%2Ftravel&text="), env, ctx(), NOW, fetch);
+  const res = await handle(await signed("/slack/commands", "user_id=U1&command=%2Fsetter&text="), env, ctx(), NOW, fetch);
   assert.match((await res.json() as any).text, /in the last minute/);
 });
 

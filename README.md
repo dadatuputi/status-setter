@@ -22,7 +22,7 @@ It runs as one Cloudflare Worker on the free plan. Each person opts in from the 
    - **Skip**.
 4. **The status follows the trip.** While flying it reads `Flying to San Francisco`, then `Flying home` on the way back; this can be turned off. On the ground it reads the stop's wording. Each status carries a Slack expiry, so it clears on time even if a run is missed.
 5. **Rules.** A rule matches a stop near a place (50 miles by default), optionally only with a hotel or only when arriving by air. Trips that match a rule are applied without asking, with an Undo button. Rules are listed on the Home tab, where a filter or the whole rule can be removed.
-6. **`/travel`** shows what Status Setter sees. `/travel refresh` re-reads the calendar now, `/travel pause [days]` and `/travel resume` stop and restart calendar statuses, and `/travel off` deletes everything stored for the person.
+6. **`/setter`** shows what Status Setter sees. `/setter refresh` re-reads the calendar now, `/setter pause [days]` and `/setter resume` stop and restart calendar statuses, and `/setter off` deletes everything stored for the person.
 
 ## Guarantees
 

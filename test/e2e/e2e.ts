@@ -6,7 +6,7 @@
  *
  * Walks: install → opt in → Home tab → calendar link → 60-day look back →
  * suggestion message → Accept → status set → webhook → cron leaves the
- * webhook status alone → /travel off clears it and deletes the record.
+ * webhook status alone → /setter off clears it and deletes the record.
  */
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -183,9 +183,9 @@ try {
 
   mark = calls.length;
   r = await slackPost("/slack/commands", `user_id=${USER}&text=off`);
-  step("/travel off answers", r.ok && (await r.text()).includes("Turned off"));
+  step("/setter off answers", r.ok && (await r.text()).includes("Turned off"));
   await until(() => since(mark, "views.publish").length > 0);
-  step("/travel off clears the status it set", status.status_text === "");
+  step("/setter off clears the status it set", status.status_text === "");
   const after = await slackPost("/slack/commands", `user_id=${USER}&text=`);
   step("the record is gone", (await after.text()).includes("no record of you"));
 } catch (e) {

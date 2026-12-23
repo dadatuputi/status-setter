@@ -78,7 +78,7 @@ KV keys: `p:<user id>` (the person), `h:<sha256 of webhook secret>` (webhook own
   - the time-zone suffix is added once;
   - no empty button values or one-option overflow menus.
 - **First minute after turning on.** KV can answer "not found" for about a minute after a record is written. In that minute "Add your calendar" still opens the form, Save asks to try again rather than write a record without the sign-in, and the slash command says to try again shortly.
-- **Slash command name.** Help and usage text use the name Slack sends, so the command can be renamed in the Slack app without a code change.
+- **Slash command name.** The spec's `/travel` is now `/setter` (`/status` is a Slack built-in and cannot be used). Help and usage text use the name Slack sends, so the command can be renamed in the Slack app without a code change; `/setter` is only the manifest's default and the fallback when Slack sends no name.
 - **Past trips kept.** The trips found in the 60-day look back are stored (dates, city labels, evidence labels; no event text) and stay on the Home tab until the person presses Hide. The spec said they were not stored; they disappeared on the next Home tab refresh.
 - **Emoji menus.** Every emoji field is a searchable menu (`external_select` fed by `/slack/options`): about 1,900 standard names from emoji-datasource, plus the workspace's custom emoji through `emoji.list`. Slack has no emoji picker for forms. This needs the `emoji:read` scope and `message_menu_options_url` in the manifest.
 - **Presets explained.** The Home tab says what the webhook and presets are for.
