@@ -1,0 +1,77 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { encrypt, hmacHex, sha256Hex } from "../src/core/crypto.ts";
+import { newPerson } from "../src/core/person.ts";
+import { handle } from "../src/app/handlers.ts";
+import type { Env } from "../src/app/env.ts";
+import { fakeFetch, fakeKV } from "./helpers.ts";
+
+const KEY = Buffer.alloc(32, 5).toString("base64");
+const SIGNING = "signing-secret";
+const NOW = Date.parse("2026-09-08T12:00:00-07:00");
+const SECRET = "A".repeat(43);
+const ctx = () => {
+  const jobs: Promise<unknown>[] = [];
+  return { waitUntil: (p: Promise<unknown>) => jobs.push(p), done: () => Promise.all(jobs) };
+};
+
+async function setup() {
+  const kv = fakeKV();
+  const env = { STATE: kv, ENCRYPTION_KEY: KEY, SLACK_SIGNING_SECRET: SIGNING, SLACK_BOT_TOKEN: "xoxb", SLACK_CLIENT_ID: "c", SLACK_CLIENT_SECRET: "s" } as unknown as Env;
+  const hash = await sha256Hex(SECRET);
+  const p = { ...newPerson("U1"), tz: "America/Los_Angeles", tokenEnc: await encrypt(KEY, "xoxp"), feedsEnc: await encrypt(KEY, "[]"), hookHash: hash, presets: [{ name: "focus", emoji: ":lock:", text: "Heads down", minutes: 60 }] };
+  await kv.put("p:U1", JSON.stringify(p));
+  await kv.put(`h:${hash}`, "U1");
+  await kv.put("people", JSON.stringify(["U1"]));
+  const slack = { status: { text: "", emoji: "", expiration: 0 } };
+  return { kv, env, slack, ...fakeFetch({}, slack) };
+}
+
+async function signed(path: string, body: string, ts = Math.floor(NOW / 1000), sig?: string) {
+  return new Request(`https://w.example${path}`, {
+    method: "POST", body,
+    headers: { "x-slack-request-timestamp": String(ts), "x-slack-signature": sig ?? `v0=${await hmacHex(SIGNING, `v0:${ts}:${body}`)}`, "content-type": "application/x-www-form-urlencoded" },
+  });
+}
+
+test("Slack requests with a bad signature or an old timestamp are refused", async () => {
+  const { env, fetch } = await setup();
+  const body = "user_id=U1&text=pause";
+  assert.equal((await handle(await signed("/slack/commands", body, undefined, "v0=bad"), env, ctx(), NOW, fetch)).status, 401);
+  assert.equal((await handle(await signed("/slack/commands", body, Math.floor(NOW / 1000) - 400), env, ctx(), NOW, fetch)).status, 401);
+});
+
+test("/travel pause 3 pauses for three days", async () => {
+  const { env, kv, fetch } = await setup();
+  const c = ctx();
+  const res = await handle(await signed("/slack/commands", "user_id=U1&text=pause%203"), env, c, NOW, fetch);
+  assert.equal(res.status, 200);
+  assert.match((await res.json() as any).text, /Paused for 3 days/);
+  await c.done();
+  assert.equal(JSON.parse(kv.data.get("p:U1")!).pausedUntil, NOW + 3 * 86_400_000);
+});
+
+const hook = (body: string, secret = SECRET) => new Request(`https://w.example/hook/${secret}`, { method: "POST", body, headers: { "content-type": "application/json" } });
+
+test("webhook: unknown secret 404, long text 400, preset sets, clear clears", async () => {
+  const { env, kv, slack, fetch } = await setup();
+  assert.equal((await handle(hook("{}", "B".repeat(43)), env, ctx(), NOW, fetch)).status, 404);
+  assert.equal((await handle(hook(JSON.stringify({ text: "x".repeat(101) })), env, ctx(), NOW, fetch)).status, 400);
+  assert.equal((await handle(hook("not json"), env, ctx(), NOW, fetch)).status, 400);
+  assert.equal((await handle(hook(JSON.stringify({ preset: "nope" })), env, ctx(), NOW, fetch)).status, 400);
+
+  const res = await handle(hook(JSON.stringify({ preset: "focus" })), env, ctx(), NOW, fetch);
+  assert.equal(res.status, 200);
+  assert.deepEqual(slack.status, { text: "Heads down", emoji: ":lock:", expiration: Math.floor(NOW / 1000) + 3600 });
+  assert.equal(JSON.parse(kv.data.get("p:U1")!).lastSet.source, "webhook");
+
+  assert.equal((await handle(hook(JSON.stringify({ clear: true })), env, ctx(), NOW, fetch)).status, 200);
+  assert.equal(slack.status.text, "");
+  assert.equal(JSON.parse(kv.data.get("p:U1")!).lastSet, null);
+});
+
+test("GET on a webhook URL does nothing", async () => {
+  const { env, fetch, calls } = await setup();
+  assert.equal((await handle(new Request(`https://w.example/hook/${SECRET}`), env, ctx(), NOW, fetch)).status, 404);
+  assert.equal(calls.length, 0);
+});

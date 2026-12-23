@@ -1,0 +1,31 @@
+{
+  "name": "status-setter",
+  "version": "0.1.0-alpha.1",
+  "description": "Suggests a Slack status for trips on your calendar, and sets it once you accept. One Cloudflare Worker, free plan.",
+  "scripts": {
+    "test": "node --test 'test/*.test.ts'",
+    "typecheck": "tsc -p .",
+    "deploy": "wrangler deploy",
+    "build:places": "node scripts/build-places.mjs",
+    "preview": "node src/node/cli.ts preview",
+    "e2e": "node test/e2e/e2e.ts",
+    "dev": "wrangler dev"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "ical.js": "^2.2.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/node": "^26.6.12",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.176.0"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

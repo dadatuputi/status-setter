@@ -1,0 +1,6 @@
+{
+  "feeds": [{ "name": "Travel", "url": "https://calendar.google.com/calendar/ical/.../private-.../basic.ics", "enabled": true }],
+  "home": "PDX",
+  "homeRadiusKm": 60,
+  "timezone": "America/Los_Angeles"
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "status-setter",
+  "main": "src/cloudflare/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "kv_namespaces": [
+    // No id: `wrangler deploy` (or a Workers Build) creates the namespace on the
+    // first deploy and keeps it linked after that.
+    { "binding": "STATE" }
+  ],
+  // The cron runs each person through this binding to the same Worker, so
+  // every run is its own invocation with its own CPU allowance.
+  "services": [{ "binding": "SELF", "service": "status-setter" }],
+  // Webhook calls: a few a minute per person, on top of the in-memory hourly cap.
+  "ratelimits": [{ "name": "HOOK_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }],
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,43 @@
+# Create the app at https://api.slack.com/apps > Create New App > From a manifest.
+# Replace every https://WORKER_URL with your Worker's address first,
+# for example https://status-setter.example.workers.dev
+display_information:
+  name: Status Setter
+  description: Suggests a Slack status for trips on your calendar, and sets it once you accept.
+  background_color: "#1f2124"
+features:
+  app_home:
+    home_tab_enabled: true
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: true
+  bot_user:
+    display_name: Status Setter
+    always_online: false
+  slash_commands:
+    - command: /travel
+      url: https://WORKER_URL/slack/commands
+      description: See or change what Status Setter is doing
+      usage_hint: "[refresh | pause [days] | resume | off]"
+oauth_config:
+  redirect_urls:
+    - https://WORKER_URL/slack/oauth
+  scopes:
+    bot:
+      - chat:write    # suggestion messages
+      - commands      # /travel
+      - im:write      # open the direct message with each person
+      - users:read    # each person's time zone
+    user:
+      - users.profile:read   # see the current status, so one set by hand is left alone
+      - users.profile:write  # set and clear the status
+settings:
+  event_subscriptions:
+    request_url: https://WORKER_URL/slack/events
+    bot_events:
+      - app_home_opened
+  interactivity:
+    is_enabled: true
+    request_url: https://WORKER_URL/slack/interactive
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false  # rotation would expire tokens every 12 hours
