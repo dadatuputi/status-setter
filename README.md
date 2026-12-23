@@ -1,5 +1,7 @@
 # Status Setter
 
+<img src="assets/icon.svg" width=400px>
+
 > **Alpha.** In use by one small team. Expect rough edges and changes between versions.
 
 Status Setter is a Slack app that keeps each person's Slack status current from two sources:
