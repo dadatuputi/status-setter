@@ -74,7 +74,7 @@ rest_command:
    npx wrangler login
    npx wrangler deploy                        # note the workers.dev URL it prints
    ```
-2. **Create the Slack app.** In `slack-app-manifest.yaml`, replace `WORKER_URL` with the Worker's host. Then at <https://api.slack.com/apps> choose Create New App, From a manifest, and paste it.
+2. **Create the Slack app.** In `slack-app-manifest.yaml`, replace `WORKER_URL` with the Worker's host. Then at <https://api.slack.com/apps> choose Create New App, From a manifest, and paste it. Under Basic Information, Display Information, upload [`assets/icon.png`](assets/icon.png) as the app icon; a manifest cannot set it.
 3. **Give the Worker its secrets.** Copy the values from the app's Basic Information page:
    ```sh
    npx wrangler secret put SLACK_SIGNING_SECRET
