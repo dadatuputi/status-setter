@@ -7,3 +7,5 @@ Read [docs/HANDOFF.md](docs/HANDOFF.md) first: code map, how a run works, decisi
 - Secrets are set by the maintainer with `npx wrangler secret put`; never ask for their values.
 - Write a failing test before each behavior change.
 - Keep `docs/HANDOFF.md` current when state, decisions or known weaknesses change.
+
+@AGENTS.md
