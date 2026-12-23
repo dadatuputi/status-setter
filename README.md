@@ -98,13 +98,20 @@ npx wrangler secret put CF_ACCOUNT_ID
 
 ## Limits
 
-- **Free plan.** The plan allows 10 ms of CPU per invocation; one person's run measured about 8 to 12 ms on a busy calendar. The cron runs each person in their own invocation through a binding to the same Worker. It reaches at most 30 people per 15-minute tick, and takes turns beyond that. KV writes happen only when something changes.
+- **Free plan.** The plan allows 10 ms of CPU per invocation. Live, the median invocation used under 1 ms and the slowest about 25 ms (the setup look back is the likely cause); Cloudflare tolerates occasional overruns. The cron runs each person in their own invocation through a binding to the same Worker. It reaches at most 30 people per 15-minute tick, and takes turns beyond that. KV writes happen only when something changes.
 - **City lookup uses an offline table** of about 34,000 cities with 15,000 or more people. A town not in the table is not used, so text from an address never reaches a status.
 - **Same-named cities** (Portland, Oregon and Portland, Maine) resolve to the one near a flight that lands around the stay's start.
 - **A car trip with only short timed events** is not detected.
 - **Slack cannot set a person's time zone** through its API, so the status text names the trip's time zone instead.
 
+## Updating the Slack app
+
+When `slack-app-manifest.yaml` changes (a new scope or URL), paste it into the app's App Manifest page at <https://api.slack.com/apps>, with your Worker's address in place of `WORKER_URL`, then open `/slack/install` again so the new scopes take effect.
+
 ## Development
+
+Start with [docs/HANDOFF.md](docs/HANDOFF.md): the current state, known weaknesses and open work.
+
 
 ```sh
 npm test                 # unit tests, no network
