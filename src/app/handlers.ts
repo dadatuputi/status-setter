@@ -381,10 +381,11 @@ async function turnOff(env: Env, store: Store, person: Person, now: number, fetc
   await publishHome(env, store, null, now, {}, fetcher, person.id);
 }
 
-// ---------- /travel ----------
+// ---------- The slash command (/travel in the manifest; any name works) ----------
 
 async function command(env: Env, store: Store, form: URLSearchParams, now: number, later: (x: Promise<unknown>) => void, fetcher: typeof fetch): Promise<Response> {
   const userId = form.get("user_id") ?? "";
+  const cmd = form.get("command") || "/travel";
   const [verb = "", arg = ""] = (form.get("text") ?? "").trim().toLowerCase().split(/\s+/);
   const got = await store.get(userId);
   if (!got?.person.tokenEnc) return ephemeral("Status Setter is off for you. Turn it on from its Home tab.");
@@ -404,10 +405,10 @@ async function command(env: Env, store: Store, form: URLSearchParams, now: numbe
       return ephemeral("Checking your calendar now.");
     case "pause": {
       const days = arg ? Number(arg) : 0;
-      if (arg && !(days > 0 && days <= 365)) return ephemeral("Usage: /travel pause [days], 1 to 365.");
+      if (arg && !(days > 0 && days <= 365)) return ephemeral(`Usage: ${cmd} pause [days], 1 to 365.`);
       person.pausedUntil = now + (days || 3650) * DAY;
       later(store.put(person, before).then(() => dispatch(env, "run", userId, now, fetcher)));
-      return ephemeral(days ? `Paused for ${days} day${days === 1 ? "" : "s"}. The webhook still works.` : "Paused until /travel resume. The webhook still works.");
+      return ephemeral(days ? `Paused for ${days} day${days === 1 ? "" : "s"}. The webhook still works.` : `Paused until ${cmd} resume. The webhook still works.`);
     }
     case "resume":
       person.pausedUntil = null;
@@ -417,7 +418,7 @@ async function command(env: Env, store: Store, form: URLSearchParams, now: numbe
       later(turnOff(env, store, person, now, fetcher));
       return ephemeral("Turned off. Your calendar link, rules and webhook are deleted.");
     default:
-      return ephemeral("/travel · what Status Setter sees now\n/travel refresh · read your calendar now\n/travel pause [days] · stop calendar statuses\n/travel resume\n/travel off · turn off and delete your data");
+      return ephemeral(`${cmd} · what Status Setter sees now\n${cmd} refresh · read your calendar now\n${cmd} pause [days] · stop calendar statuses\n${cmd} resume\n${cmd} off · turn off and delete your data`);
   }
 }
 

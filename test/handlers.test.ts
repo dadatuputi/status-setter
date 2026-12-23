@@ -75,3 +75,13 @@ test("GET on a webhook URL does nothing", async () => {
   assert.equal((await handle(new Request(`https://w.example/hook/${SECRET}`), env, ctx(), NOW, fetch)).status, 404);
   assert.equal(calls.length, 0);
 });
+
+test("help and usage name the command as the workspace named it", async () => {
+  const { env, fetch } = await setup();
+  const help = await handle(await signed("/slack/commands", "user_id=U1&command=%2Faway&text=help"), env, ctx(), NOW, fetch);
+  const text = (await help.json() as any).text as string;
+  assert.match(text, /\/away refresh/);
+  assert.doesNotMatch(text, /\/travel/);
+  const usage = await handle(await signed("/slack/commands", "user_id=U1&command=%2Faway&text=pause%20x"), env, ctx(), NOW, fetch);
+  assert.match((await usage.json() as any).text, /Usage: \/away pause/);
+});
