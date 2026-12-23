@@ -10,6 +10,7 @@ import { ruleFromStop, type Rule } from "../core/rules.ts";
 import { api, getStatus, setStatus, setApiBase } from "../core/slack.ts";
 import { DEFAULT_WORDING, TEXT_MAX } from "../core/wording.ts";
 import { alertOnError } from "./alerts.ts";
+import { customEmoji, emojiOptions } from "./emoji.ts";
 import type { Env } from "./env.ts";
 import { botToken, dispatch, internalKey, publishHome, runPerson, setupPerson, todayFor } from "./run.ts";
 import { Store } from "./store.ts";
@@ -70,6 +71,10 @@ async function route(req: Request, env: Env, ctx: Ctx, now: number, fetcher: typ
     const form = new URLSearchParams(body);
     if (path === "/slack/interactive") return interactive(env, store, JSON.parse(form.get("payload") ?? "{}"), now, later, fetcher);
     if (path === "/slack/commands") return command(env, store, form, now, later, fetcher);
+    if (path === "/slack/options") {
+      const p = JSON.parse(form.get("payload") ?? "{}");
+      return json({ options: emojiOptions(String(p.value ?? ""), await customEmoji(await botToken(env, store), now, fetcher)) });
+    }
   }
   return new Response("not found", { status: 404 });
 }
@@ -249,6 +254,10 @@ async function interactive(env: Env, store: Store, p: any, now: number, later: (
     case "preset_add":
       await api(await bot(), "views.open", { trigger_id: p.trigger_id, view: V.presetModal() }, fetcher);
       return new Response("");
+    case "past_hide":
+      person.pastTrips = null;
+      later(save().then(() => refreshHome()));
+      return new Response("");
     case "preset_delete":
       person.presets = person.presets.filter((x) => x.name !== value);
       later(save().then(() => refreshHome()));
@@ -286,7 +295,7 @@ function accept(person: Person, key: string): void {
 
 const field = (view: any, block: string): string => {
   const v = view.state?.values?.[block]?.v;
-  return (v?.value ?? "").trim();
+  return (v?.selected_option?.value ?? v?.value ?? "").trim();
 };
 const checked = (view: any, block: string): string[] => (view.state?.values?.[block]?.v?.selected_options ?? []).map((o: any) => o.value);
 const errors = (e: Record<string, string>) => json({ response_action: "errors", errors: e });
@@ -398,7 +407,9 @@ async function command(env: Env, store: Store, form: URLSearchParams, now: numbe
   const cmd = form.get("command") || "/travel";
   const [verb = "", arg = ""] = (form.get("text") ?? "").trim().toLowerCase().split(/\s+/);
   const got = await store.get(userId);
-  if (!got?.person.tokenEnc) return ephemeral("Status Setter is off for you. Turn it on from its Home tab.");
+  // KV can answer "not found" for up to a minute after someone turns on.
+  if (!got) return ephemeral("Status Setter has no record of you. If you turned it on in the last minute, try again shortly; otherwise turn it on from its Home tab.");
+  if (!got.person.tokenEnc) return ephemeral("Status Setter is off for you. Turn it on from its Home tab.");
   const { person, before } = got;
   const tz = person.tz ?? "UTC";
   switch (verb) {

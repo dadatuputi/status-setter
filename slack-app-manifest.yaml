@@ -27,6 +27,7 @@ oauth_config:
       - commands      # /travel
       - im:write      # open the direct message with each person
       - users:read    # each person's time zone
+      - emoji:read    # the workspace's custom emoji in the emoji menu
     user:
       - users.profile:read   # see the current status, so one set by hand is left alone
       - users.profile:write  # set and clear the status
@@ -38,6 +39,7 @@ settings:
   interactivity:
     is_enabled: true
     request_url: https://WORKER_URL/slack/interactive
+    message_menu_options_url: https://WORKER_URL/slack/options
   org_deploy_enabled: false
   socket_mode_enabled: false
   token_rotation_enabled: false  # rotation would expire tokens every 12 hours

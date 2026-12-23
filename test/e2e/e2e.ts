@@ -187,7 +187,7 @@ try {
   await until(() => since(mark, "views.publish").length > 0);
   step("/travel off clears the status it set", status.status_text === "");
   const after = await slackPost("/slack/commands", `user_id=${USER}&text=`);
-  step("the record is gone", (await after.text()).includes("is off for you"));
+  step("the record is gone", (await after.text()).includes("no record of you"));
 } catch (e) {
   step("no exception", false, String(e));
 } finally {

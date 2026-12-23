@@ -2,6 +2,7 @@
  * Block Kit for the Home tab, the trip messages and the modals.
  * Only place names, dates, evidence labels and the person's own words appear.
  */
+import { option } from "./emoji.ts";
 import type { Person, Preset, TripRecord } from "../core/person.ts";
 import type { Rule } from "../core/rules.ts";
 import type { Stop, Trip } from "../core/trips.ts";
@@ -113,8 +114,8 @@ export interface HomeContext {
   connectUrl: string;
   hookUrl: string | null;
   today: string;
-  /** trips found over the past 60 days, right after setup only */
-  lookBack?: Trip[] | "loading";
+  /** the look back at setup is under way */
+  lookBack?: "loading";
 }
 
 export function home(person: Person | null, ctx: HomeContext): Block {
@@ -137,13 +138,12 @@ export function home(person: Person | null, ctx: HomeContext): Block {
   const paused = person.pausedUntil ? ` · paused until ${dates(person.pausedUntil, person.pausedUntil + 1, person.tz)}` : "";
   blocks.push(section(`*Now:* ${now}${paused}`, button("Check now", "refresh")));
 
-  if (ctx.lookBack) {
-    blocks.push(divider, section("*Trips found in the past 60 days*"));
-    if (ctx.lookBack === "loading") blocks.push(context("Looking back…"));
-    else if (!ctx.lookBack.length) blocks.push(context("None found. Status Setter looks for flights (airport codes such as PDX → SFO), hotel or all-day events with a city in the location, and titles such as \"In Boston\" or \"Trip to Denver\"."));
-    else for (const t of ctx.lookBack.slice(0, 12)) {
-      blocks.push(section(`${dates(t.start, t.end, person.tz)} · *${esc(t.stops.map((s) => s.place.label).join(", ") || t.legs.map((l) => l.to).join(", "))}*`), context(t.evidence.map(esc).join(" · ") || "—"));
-    }
+  if (ctx.lookBack === "loading") {
+    blocks.push(divider, section("*Trips found in the past 60 days*"), context("Looking back…"));
+  } else if (person.pastTrips) {
+    blocks.push(divider, section("*Trips found in the past 60 days*", button("Hide", "past_hide")));
+    if (!person.pastTrips.length) blocks.push(context("None found. Status Setter looks for flights (airport codes such as PDX → SFO), hotel or all-day events with a city in the location, and titles such as \"In Boston\" or \"Trip to Denver\"."));
+    for (const t of person.pastTrips) blocks.push(section(`${dates(t.start, t.end, person.tz)} · *${esc(t.places)}*`), context(t.evidence.map(esc).join(" · ") || "—"));
   }
 
   const upcoming = Object.entries(person.trips).sort((a, b) => a[1].start - b[1].start).slice(0, 8);
@@ -168,14 +168,15 @@ export function home(person: Person | null, ctx: HomeContext): Block {
     blocks.push(section(`${r.emoji} ${esc(render(r.text, "{place}"))}\n${filterLabels(r).map((l) => `\`${esc(l)}\``).join(" ")}`, menu));
   }
 
-  blocks.push(divider, section("*Webhook*"));
+  blocks.push(divider, section("*Webhook*\nA private URL that sets your status from a script, a phone shortcut or an automation."));
   if (ctx.hookUrl) {
     blocks.push(section(`\`${ctx.hookUrl}\``), context("POST JSON to it: `{\"emoji\": \":house:\", \"text\": \"Working from home\", \"minutes\": 120}`, `{\"preset\": \"name\"}` or `{\"clear\": true}`. Keep it private."));
-    blocks.push(actions(button("Replace URL", "hook_new", "", undefined, { confirm: confirm("Replace the webhook URL?", "The old URL stops working at once.", "Replace") }), button("Add preset", "preset_add")));
+    blocks.push(actions(button("Replace URL", "hook_new", "", undefined, { confirm: confirm("Replace the webhook URL?", "The old URL stops working at once.", "Replace") })));
+    blocks.push(section(`*Presets* · ${person.presets.length}\nSaved statuses the webhook sets by name: \`{\"preset\": \"gym\"}\` sets your \`gym\` preset's emoji, text and time limit.`, button("Add preset", "preset_add")));
+    for (const p of person.presets) blocks.push(section(`\`${esc(p.name)}\` ${p.emoji} ${esc(p.text)}${p.minutes ? ` · clears after ${p.minutes} min` : ""}`, button("Delete", "preset_delete", p.name)));
   } else {
     blocks.push(actions(button("Create webhook URL", "hook_new")));
   }
-  for (const p of person.presets) blocks.push(section(`\`${esc(p.name)}\` ${p.emoji} ${esc(p.text)}${p.minutes ? ` · ${p.minutes} min` : ""}`, button("Delete", "preset_delete", p.name)));
 
   blocks.push(divider, section(`*Settings*\nHome: ${esc(person.home || "not set")} · Default: ${person.emoji} ${esc(person.text)}\nFlight statuses ${person.flightStatuses ? "on" : "off"} · Places from titles ${person.titlePlaces ? "on" : "off"}`));
   blocks.push(actions(
@@ -194,6 +195,12 @@ const input = (block_id: string, label: string, initial: string, opts: Block = {
   element: { type: "plain_text_input", action_id: "v", ...(initial ? { initial_value: initial } : {}), ...opts },
 });
 
+/** A searchable emoji menu; its options come from /slack/options. */
+const emojiSelect = (block_id: string, label: string, current: string, optional = true): Block => ({
+  type: "input", block_id, optional, label: plain(label),
+  element: { type: "external_select", action_id: "v", min_query_length: 0, placeholder: plain("Type to search"), ...(current ? { initial_option: option(current) } : {}) },
+});
+
 const checkbox = (block_id: string, label: string, options: { label: string; value: string; on: boolean }[]): Block => {
   const opts = options.map((o) => ({ text: plain(o.label), value: o.value }));
   const initial = opts.filter((_, i) => options[i].on);
@@ -210,7 +217,7 @@ export function settingsModal(person: Person, homeGuess: string): Block {
       context("In Google Calendar: Settings → your calendar → Integrate calendar → Secret address in iCal format. The link is stored encrypted."),
       input("home", "Home city or airport", person.home || homeGuess, { placeholder: plain("Portland, OR or PDX") }, false),
       input("radius", "Home radius (km)", String(person.homeRadiusKm)),
-      input("emoji", "Default emoji", person.emoji),
+      emojiSelect("emoji", "Default emoji", person.emoji),
       input("text", "Default status ({place} is the city)", person.text, { max_length: 100 }),
       checkbox("flags", "Options", [
         { label: "Show a status while I am flying", value: "flight", on: person.flightStatuses },
@@ -225,7 +232,7 @@ export function editModal(person: Person, tripKey: string, rec: TripRecord, toda
   const blocks: Block[] = [];
   rec.stops.slice(0, 4).forEach((s, i) => {
     blocks.push(section(`*${esc(s.place.label)}* · ${dates(s.start, s.end, person.tz)}`));
-    blocks.push(input(`emoji${i}`, "Emoji", p[i].emoji));
+    blocks.push(emojiSelect(`emoji${i}`, "Emoji", p[i].emoji));
     blocks.push(input(`text${i}`, "Status", p[i].text, { max_length: 100 }, false));
   });
   const s0 = rec.stops[0];
@@ -247,8 +254,9 @@ export function presetModal(): Block {
   return {
     type: "modal", callback_id: "preset", title: plain("Webhook preset"), submit: plain("Save"), close: plain("Cancel"),
     blocks: [
-      input("name", "Name (used as {\"preset\": \"name\"})", "", { placeholder: plain("focus") }, false),
-      input("emoji", "Emoji", ":lock:", {}, false),
+      context("The webhook sets this status when it receives `{\"preset\": \"<name>\"}`."),
+      input("name", "Name", "", { placeholder: plain("focus") }, false),
+      emojiSelect("emoji", "Emoji", ":lock:", false),
       input("text", "Status", "", { max_length: 100 }, false),
       input("minutes", "Clears after (minutes, blank for never)", ""),
     ],

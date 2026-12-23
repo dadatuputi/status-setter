@@ -33,6 +33,14 @@ export interface TripRecord {
   evidence: string[];
 }
 
+/** A trip from the look back at setup, for the Home tab: dates, places and evidence labels only. */
+export interface PastTrip {
+  start: number;
+  end: number;
+  places: string;
+  evidence: string[];
+}
+
 export interface Preset {
   name: string;
   emoji: string;
@@ -64,6 +72,8 @@ export interface Person {
   dm: string | null;
   /** a feed failed on the last run: shown on the Home tab */
   problem: string | null;
+  /** trips found in the 60 days before setup, shown until hidden */
+  pastTrips?: PastTrip[] | null;
 }
 
 export function newPerson(id: string): Person {
@@ -71,6 +81,6 @@ export function newPerson(id: string): Person {
     id, tokenEnc: "", feedsEnc: "", home: "", homeRadiusKm: 60, tz: null,
     emoji: DEFAULT_WORDING.emoji, text: DEFAULT_WORDING.text,
     flightStatuses: true, titlePlaces: true, pausedUntil: null,
-    rules: [], trips: {}, lastSet: null, hookHash: null, hookEnc: null, presets: [], dm: null, problem: null,
+    rules: [], trips: {}, lastSet: null, hookHash: null, hookEnc: null, presets: [], dm: null, problem: null, pastTrips: null,
   };
 }

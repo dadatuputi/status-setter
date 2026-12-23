@@ -102,3 +102,35 @@ test("in the first minute after turning on, Add your calendar still opens the fo
   assert.match(body.errors.feed, /again in a minute/);
   assert.equal(kv.data.has("p:U1"), false, "nothing written without the sign-in");
 });
+
+test("/travel in the first minute after turning on says to try again shortly", async () => {
+  const { env, kv, fetch } = await setup();
+  kv.data.delete("p:U1");
+  const res = await handle(await signed("/slack/commands", "user_id=U1&command=%2Ftravel&text="), env, ctx(), NOW, fetch);
+  assert.match((await res.json() as any).text, /in the last minute/);
+});
+
+test("the emoji menu suggests travel emoji first and finds others by name, custom ones included", async () => {
+  const { env, fetch: base } = await setup();
+  const withCustom: typeof fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
+    String(input).endsWith("/emoji.list") ? Response.json({ ok: true, emoji: { "team-plane": "https://x/a.png" } }) : base(input, init)) as typeof fetch;
+  const ask = async (value: string) => {
+    const body = new URLSearchParams({ payload: JSON.stringify({ type: "block_suggestion", user: { id: "U1" }, action_id: "v", block_id: "emoji", value }) }).toString();
+    return (await (await handle(await signed("/slack/options", body), env, ctx(), NOW, withCustom)).json() as any).options.map((o: any) => o.value);
+  };
+  const first = await ask("");
+  assert.equal(first[0], ":airplane:");
+  assert.ok(first.length <= 100);
+  const plane = await ask("plane");
+  assert.ok(plane.includes(":airplane:") && plane.includes(":small_airplane:") && plane.includes(":team-plane:"));
+  assert.equal((await ask(":house:"))[0], ":house:");
+});
+
+test("Settings saves an emoji picked from the menu", async () => {
+  const { env, kv, fetch } = await setup();
+  const save = { type: "view_submission", user: { id: "U1" }, view: { callback_id: "settings", state: { values: { emoji: { v: { selected_option: { value: ":palm_tree:" } } } } } } };
+  const c = ctx();
+  await handle(await signed("/slack/interactive", new URLSearchParams({ payload: JSON.stringify(save) }).toString()), env, c, NOW, fetch);
+  await c.done();
+  assert.equal(JSON.parse(kv.data.get("p:U1")!).emoji, ":palm_tree:");
+});

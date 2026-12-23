@@ -5,3 +5,5 @@
   Reduced to name, region, country, coordinates and time zone in `src/data/places.ts`.
 - **Airport data**: OurAirports, https://ourairports.com/data/, released to the public domain.
 - **ical.js**: https://github.com/kewisch/ical.js, Mozilla Public License 2.0.
+- **Emoji names**: emoji-datasource, https://github.com/iamcal/emoji-data, MIT License.
+  Reduced to short names in `src/data/emoji.ts`.

@@ -69,16 +69,19 @@ export async function setupPerson(env: Env, id: string, now: number, fetcher: ty
   if (!got) return;
   await publishHome(env, store, got.person, now, { lookBack: "loading" }, fetcher);
   const found = await lookBack(env, got.person, now, fetcher);
-  if (!got.person.home && found.homeGuess) {
-    const fresh = await store.get(id);
-    if (fresh && !fresh.person.home) {
-      fresh.person.home = found.homeGuess;
-      await store.put(fresh.person, fresh.before);
-    }
+  const fresh = await store.get(id);
+  if (fresh) {
+    if (!fresh.person.home && found.homeGuess) fresh.person.home = found.homeGuess;
+    fresh.person.pastTrips = found.trips.slice(0, 12).map((t) => ({
+      start: t.start, end: t.end,
+      places: t.stops.map((s) => s.place.label).join(", ") || t.legs.map((l) => l.to).join(", "),
+      evidence: t.evidence,
+    }));
+    await store.put(fresh.person, fresh.before);
   }
   await dispatch(env, "run", id, now, fetcher);
   const after = await store.get(id);
-  if (after) await publishHome(env, store, after.person, now, { lookBack: found.trips }, fetcher);
+  if (after) await publishHome(env, store, after.person, now, {}, fetcher);
 }
 
 export async function runPerson(env: Env, id: string, now: number, fetcher: typeof fetch = fetch): Promise<void> {
